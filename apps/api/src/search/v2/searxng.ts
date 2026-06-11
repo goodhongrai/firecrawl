@@ -13,6 +13,20 @@ interface SearchOptions {
   page?: number;
 }
 
+// SearXNG filters results by `language`. When the query is written in a
+// non-Latin script, an English default silently returns zero hits — so infer
+// the language from the query's script instead.
+function detectLanguageFromQueryScript(q: string): string | undefined {
+  if (/[가-힯ᄀ-ᇿ㄰-㆏]/.test(q)) return "ko";
+  if (/[぀-ゟ゠-ヿ]/.test(q)) return "ja";
+  if (/[一-鿿]/.test(q)) return "zh";
+  if (/[Ѐ-ӿ]/.test(q)) return "ru";
+  if (/[؀-ۿ]/.test(q)) return "ar";
+  if (/[֐-׿]/.test(q)) return "he";
+  if (/[฀-๿]/.test(q)) return "th";
+  return undefined;
+}
+
 export async function searxng_search(
   q: string,
   options: SearchOptions,
@@ -25,10 +39,13 @@ export async function searxng_search(
   const cleanedUrl = url.endsWith("/") ? url.slice(0, -1) : url;
   const finalUrl = cleanedUrl + "/search";
 
+  const detectedLang = detectLanguageFromQueryScript(q);
+  const language = detectedLang ?? options.lang;
+
   const fetchPage = async (page: number): Promise<WebSearchResult[]> => {
     const params = {
       q: q,
-      language: options.lang,
+      language,
       // gl: options.country, //not possible with SearXNG
       // location: options.location, //not possible with SearXNG
       // num: options.num_results, //not possible with SearXNG

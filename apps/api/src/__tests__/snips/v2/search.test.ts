@@ -310,4 +310,20 @@ describeIf(TEST_PRODUCTION || HAS_SEARCH || HAS_PROXY)("Search tests", () => {
     },
     60000,
   );
+
+  concurrentIf(!!config.SEARXNG_ENDPOINT)(
+    "searxng returns results for a Korean query without an explicit lang",
+    async () => {
+      const res = await search(
+        {
+          query: "파이어크롤",
+          limit: 5,
+        },
+        identity,
+      );
+      expect(res.web).toBeDefined();
+      expect(res.web?.length).toBeGreaterThan(0);
+    },
+    60000,
+  );
 });
